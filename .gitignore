@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+*.err
+*.tmp.json
+*.blend1
+__pycache__/
+.env*
+docs/开发方案.md

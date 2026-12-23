@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>南市漫游 · 上海老城厢</title><link rel="stylesheet" href="./atlas/style.css"></head>
+<body>
+<div id="stage"></div><div id="veil"></div>
+<div id="labels"></div>
+<header>
+<div class="brand"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#fff8e8" stroke-width="1.6" stroke-linejoin="round">
+<rect x="1" y="1" width="46" height="46" rx="6" stroke="none" fill="#ae3e29"/>
+<path d="M6 18Q15 19 24 8Q33 19 42 18L38 21H10Z M14 21v6m20-6v6M19 21v6m10-6v6M6 26q4 3 18-2 14 5 18 2l-5 5H11Z M12 31v8m24-8v8M8 39h32M20 39v-6h8v6M24 5v5"/></svg>
+<div><h1>南市漫游</h1><span>NANSHI ATLAS</span></div></div>
+<div class="tools">
+<div class="search panel"><i data-icon="search"></i><input placeholder="搜索地标、街道、弄堂" id="query" autocomplete="off" aria-label="搜索地点"><kbd>/</kbd>
+<div class="panel list" id="results" hidden></div></div>
+<button class="panel square" id="saved" data-icon="bookmark" title="我的收藏" aria-label="我的收藏"></button>
+<button class="panel square" id="info" data-icon="info" title="关于地图" aria-label="关于地图"></button>
+</div>
+</header>
+<aside id="drawer" class="panel" hidden></aside>
+<div class="nav">
+<button id="north" aria-label="恢复北向" title="恢复北向"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#fffdf5" stroke="#c8b999"/><circle cx="27" cy="27" r="21" fill="none" stroke="#b9ad92" stroke-dasharray="1 4"/><text x="27" y="14" text-anchor="middle" font-size="10" font-weight="600">N</text><path d="M27 16 21 31 27 28 33 31Z" fill="#b44129"/><path d="M27 42 21 31 27 28 33 31Z" fill="#48453a"/></svg></button>
+<div class="panel stack"><button title="放大" aria-label="放大" id="in" data-icon="plus"></button><button title="缩小" aria-label="缩小" id="out" data-icon="minus"></button><button title="回到豫园" aria-label="回到豫园" id="home" data-icon="target"></button></div>
+</div>
+<nav class="lane panel" aria-label="街区漫游">
+<button id="core">南市中心</button><button id="hou">侯家路</button><button id="dan">丹凤路</button><button id="san">三牌楼路</button><button id="si">四牌楼路</button><button id="fu">复兴东路</button>
+<div id="stops" class="panel" hidden></div>
+</nav>
+<div class="mode panel">
+<button id="styles"><i data-icon="layers"></i><span>沙盘</span><i data-icon="up"></i></button>
+<button id="flat" title="切换俯视 / 立体">2D</button>
+<div id="looks" class="list panel" hidden><button data-style="0">象牙沙盘</button><button data-style="1">复古舆图</button><button data-style="2">彩绘街区</button></div>
+</div>
+<div id="credit"><span id="scale"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 贡献者</a> · 现代底图 · 建筑示意</div>
+<div id="status" role="status">正在铺开老城厢…</div>
+<script type="module" src="./atlas/main.ts"></script></body></html>
+
+
