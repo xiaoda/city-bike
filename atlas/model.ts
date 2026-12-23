@@ -1,3 +1,5 @@
+import wm from './wenmiao.json'
+import {campus,schoolBlocks} from './campus'
 import {estates,inEstate,towerIds,buildSkyline} from './skyline'
 import {landmarkLabel} from '../landmarks'
 import paths from './paths.json'
@@ -5,7 +7,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {ways as base,type Way,contains,segment,width,dist,projection,type Point} from '../geo'
 import east from './east.json'
-const ways:Record<string,Way>={...base,...east.extra}
+const ways:Record<string,Way>={...base,...east.extra,...wm.ways}
 const features=Object.values(ways),roads=features.filter(w=>w.k==='road')
 const danfeng=ways[40034444].p,wutong=ways[40034436].p
 type P=number[]
@@ -34,12 +36,12 @@ export function makeAtlas(scene:T.Scene){
  }
  const paper=document.createElement('canvas');paper.width=paper.height=4096
  const g=paper.getContext('2d')!
- g.scale(4096/1152,4);g.translate(512,365)
+ g.scale(4096/1440,4096/1780);g.translate(800,365)
  function path(p:P[]){
    g.beginPath();for(const [x,z] of p)g.lineTo(x,z)
  }
  function fill(p,col){path(p);g.fillStyle=col;g.fill()}
- g.fillStyle='#e4d9c3';g.fillRect(-512,-365,1152,1024)
+ g.fillStyle='#e4d9c3';g.fillRect(-800,-365,1440,1780)
  const garden=ways[40036584].p,temple=ways[40036659].p
  fill(garden,'#afbb8a');fill(temple,'#dbc39d')
  g.lineCap=g.lineJoin='round'
@@ -63,9 +65,11 @@ export function makeAtlas(scene:T.Scene){
    }
    g.restore()
  }
+ const wenmiao=ways[494565149].p
+ for(const w of Object.values(wm.ways))if(w.k==='site')fill(w.p,w.p===wenmiao?'#a3b77e':'#b9bb95')
  const lines:{a:P,b:P,w:number}[]=[]
  for(const border of [true,false])for(const w of roads){
-   const size=w.p===danfeng?7:w.p===wutong?6.8:w===ways[702173484]?10:w.n==='人民路'?11:(east.widths[w.n]??width(w))
+   const size=w.p===danfeng?7:w.p===wutong?6.8:w===ways[702173484]?10:w.n==='人民路'?11:(wm.widths[w.n]??east.widths[w.n]??width(w))
    path(w.p);g.strokeStyle=border?'#cabc9f':size>=6?'#f9f0dd':'#f1e8d5'
    g.lineWidth=size+(border?.68:0);g.stroke()
    if(border)segment(w.p,(a,b)=>lines.push({a,b,w:size}))
@@ -75,9 +79,9 @@ export function makeAtlas(scene:T.Scene){
    path(p);g.lineWidth=p===danfeng?5.3:5;g.strokeStyle='#c9b69a';g.stroke()
  }
  // 南段：双幅复兴东路与窄街采用不同路面。
- const spines=[ways[39697113],ways[39697252],ways[1223689724],ways[116884321],ways[444342367],ways[444342365],ways[39697507],ways[39697541],ways[39697464]]
+ const spines=[ways[50322906],ways[40040118],ways[985862548],ways[39751079],ways[39697113],ways[39697252],ways[1223689724],ways[116884321],ways[444342367],ways[444342365],ways[39697507],ways[39697541],ways[39697464]]
  for(const w of spines){
-   path(w.p);g.lineWidth=east.widths[w.n]-1.8;g.strokeStyle='#c8b89f';g.stroke()
+   path(w.p);g.lineWidth=(wm.widths[w.n]??east.widths[w.n])-1.8;g.strokeStyle='#c8b89f';g.stroke()
  }
  for(const w of roads.filter(w=>w.n==='复兴东路'||w.n==='河南南路')){
    path(w.p);g.lineWidth=w.n==='河南南路'?12.5:10.6;g.strokeStyle='#a69986';g.stroke()
@@ -155,11 +159,12 @@ export function makeAtlas(scene:T.Scene){
    }
    beam(p(-ridge,h+rise,0),p(ridge,h+rise,0),.26,.25,trim)
  }
- function building(p:P[],name='',synthetic=false,levels=0){
+ function building(p:P[],name='',synthetic=false,levels=0,rowHeight=0){
    const pts=p.slice(0,-1),xs=pts.map(q=>q[0]),zs=pts.map(q=>q[1])
    const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
-   if(x < -462||x>604||z< -295||z>557||pts.length<3)return
-   const rich=contains([x,z],garden)||contains([x,z],temple)
+   if(x < -740||x>604||z< -295||z>1320||pts.length<3)return
+   const rich=contains([x,z],garden)||contains([x,z],temple)||contains([x,z],wenmiao)
+   if(contains([x,z],wenmiao))name="上海文庙"
    const mall=!rich&&x>-88&&x<78&&z>-205&&z<87
    let r=0,long=0
    segment(p,(a,b)=>{if(dist(a,b)>long){long=dist(a,b);r=Math.atan2(a[1]-b[1],b[0]-a[0])}})
@@ -169,9 +174,9 @@ export function makeAtlas(scene:T.Scene){
    if(w<1||d<1)return
    const area=Math.abs(T.ShapeUtils.area(pts.map(q=>new T.Vector2(...q))))
    const small=area<80
-   const h=levels?Math.min(8,levels)*3.05:rich?(small?3.9:6.4):mall?(area>340?10.5:6.6):synthetic?5+rand()*4:small?4:6+rand()*5
+   const h=rowHeight|| (levels?Math.min(8,levels)*3.05:rich?(small?3.9:6.4):mall?(area>340?10.5:6.6):synthetic?5+rand()*4:small?4:6+rand()*5)
    lots.push({x,z,p,w:Math.max(...xs)-x,d:Math.max(...zs)-z,h,name})
-   const wall=rich?'#c4855d':mall?'#ead1aa':rand()<.65?'#f3e5cb':'#ecdbc0'
+   const wall=rowHeight?(rowHeight<6?'#ba886b':rowHeight>6?'#dfbf9e':'#dbc9ae'):rich?'#c4855d':mall?'#ead1aa':rand()<.65?'#f3e5cb':'#ecdbc0'
    const top=mall?'#d3bf9e':'#ded1ba'
    const traditional=rich||mall
    const shape=pts.map(q=>new T.Vector2(...q))
@@ -323,12 +328,85 @@ export function makeAtlas(scene:T.Scene){
  }
  sanctuary(389702081,true);sanctuary(389701908,false)
  buildSkyline({ways,box,frame,face,lots})
+ // 福佑路第一小学：沿用后来的幼儿园楼址；楼层、北门及东侧操场按校友记忆布置。
+ const schoolSite=[[135,-181],[143,-181],[143,-192],[147.3,-192],[147.3,-182],[171,-182],[171,-158],[135,-155]]
+ function fuyouSchool(){
+   const p=ways[408450647].p,[a,b,c]=p
+   const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,r=Math.atan2(a[1]-b[1],b[0]-a[0])
+   const f=frame(x,z,r),w=dist(a,b),d=dist(b,c),h=13.6
+   const wall='#ebd9b4',trim='#fff2d5',brick='#ad5944',glass='#486366'
+   function part(u,y,v,l,t,k,color){
+     const [xx,,zz]=f(u,y,v);box(xx,y,zz,l,t,k,color,r)
+   }
+   lots.push({p,x,z,w:16,d:6,h,name:'福佑路第一小学'})
+   fill(schoolSite,'#d7c6a9')
+   part(0,h/2,0,w,h,d,wall)
+   part(0,.35,0,w+.15,.7,d+.16,'#847765')
+   part(0,h+.1,0,w+.5,.35,d+.6,trim)
+   part(0,h+.32,0,w-.25,.12,d-.2,'#aca498')
+   for(const side of [-1,1]){
+     part(side*(w/2-.1),h+.55,0,.22,.55,d,trim)
+     part(0,h+.55,side*d/2,w,.55,.22,trim)
+     part(side*(w/2-.5),h/2,0,1.04,h,d+.22,brick)
+   }
+   for(let i=0;i<4;i++){
+     const y=3.4*i
+     for(const side of [-1,1]){
+       part(0,y+3.22,side*(d/2+.05),w,.24,.32,trim)
+       for(let j=-5;j<=5;j++){
+         const u=j*2.5,v=side*(d/2+.06)
+         part(u,y+1.86,v,2.06,1.89,.12,glass)
+         for(const k of [-1,1])part(u+k*.36,y+1.86,v+side*.09,.066,1.9,.06,trim)
+         part(u,y+2.3,v+side*.09,2.09,.07,.07,trim)
+         part(u,y+.88,v+side*.11,2.18,.13,.26,trim)
+       }
+     }
+     // 北侧教室外走廊
+     part(0,y+.11,-d/2-.85,w,.22,1.8,trim)
+     if(i)part(0,y+.61,-d/2-1.69,w,1,.16,wall)
+     if(i)part(0,y+1.14,-d/2-1.69,w,.09,.23,brick)
+   }
+   for(let j=-3;j<=3;j++)part(j*4.86,h/2,-d/2-1.61,.29,h,.29,trim)
+   part(0,h,-d/2-.85,w+.24,.29,1.94,trim)
+   part(-7.3,1.42,-d/2-.21,3.15,2.84,.26,'#34544c')
+   part(-7.3,h+1.34,0,5,2.1,4.3,wall)
+   part(-7.3,h+2.42,0,5.4,.2,4.7,trim)
+   // 面向福佑路的校门，进门向南，左手为东。
+   for(const xx of [143.42,146.91]){
+     box(xx,1.57,-191,.69,3.14,.79,brick)
+     box(xx,3.18,-191,.84,.18,.91,trim)
+   }
+   box(145.16,3.37,-191,4.56,.77,.72,trim)
+   landmarkLabel(scene)('福佑路第一小学',145.16,3.37,-191.38,4.35,.67,Math.PI,'#fff2d5','#8e3024')
+   for(const xx of [143.84,146.5]){
+     box(xx,.68,-189.84,.1,1.36,2.26,'#39584f')
+     for(let j=0;j<7;j++)box(xx,1.64,-190.8+j*.31,.06,.78,.05,'#39584f')
+   }
+   box(145.18,.085,-181.5,4,.09,19,'#d9ceb9')
+   // 水泥小操场，球场线和旗杆为示意
+   g.save();g.translate(159.35,-176.18)
+   g.fillStyle='#b6b5a3';g.fillRect(-10,-5.55,20,11.1)
+   g.strokeStyle='#fff2d3';g.lineWidth=.16;g.strokeRect(-8.95,-4.3,17.9,8.6)
+   g.beginPath();g.moveTo(0,-4.3);g.lineTo(0,4.3);g.stroke()
+   g.beginPath();g.arc(0,0,1.48,0,Math.PI*2);g.stroke()
+   for(const side of [-1,1])g.strokeRect(side*8.95,-1.6,-side*3.2,3.2)
+   g.restore()
+   box(150,3.95,-181,.12,7.9,.12,'#a99e8a')
+   box(151.02,7.1,-181,2,1.3,.04,'#b62c1e')
+   box(150.47,7.39,-181.03,.24,.24,.03,'#f9c450')
+   box(169,1.52,-176,.14,3.04,.14,'#39665e')
+   box(168.8,3.32,-176,.13,1.16,1.86,trim)
+   box(168.46,2.9,-176,.66,.08,.55,brick)
+ }
+ fuyouSchool()
+ campus({scene,ways,g,frame,box,beam,roof,lots})
  for(const [id,w] of Object.entries(ways)){
+   if(schoolBlocks.includes(+id))continue
    if(towerIds.has(+id)||+id===293400231)continue
-   if(w.k!=='house'||[228035340,553893879,389702081,389701908].includes(+id))continue
+   if(w.k!=='house'||[228035340,553893879,389702081,389701908,408450647,408450711].includes(+id))continue
    const spec=w as Way & {kind?:string,levels?:number}
    const name=spec.kind==='school'?'教学楼':spec.kind==='apartments'?'公寓楼':w.n
-   for(const p of w.ground??[w.p])building(p,name,false,+id===1235754994?3:spec.levels)
+   for(const p of w.ground??[w.p])building(p,name,false,+id===1235754994?3:spec.levels??wm.levels[id])
  }
  // 福佑街坊：沿轮廓切出双坡山墙，邻街立面分间，细部共用实例批次。
  const brick=['#aa6549','#c78b68','#dbb596','#e1c8a6','#b99880','#ecd7b6']
@@ -451,6 +529,7 @@ export function makeAtlas(scene:T.Scene){
    }
  }
  for(const [p,infill] of east.houses as [P[],boolean][]){
+   if(infill&&p.some(q=>contains(q,schoolSite)))continue
    if(infill&&p.some(([x,z])=>inEstate(x,z)||Math.hypot(x+150,z-469)<51))continue
    if(infill&&p[0][1]>475&&p[0][0]<33)building(p,'',true)
    else laneHouse(p,infill)
@@ -480,6 +559,7 @@ export function makeAtlas(scene:T.Scene){
      const origin=frame(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),r)(0,0,s*(w/2+5.5))
      const [x,,z]=origin
      if(z>390&&roads.some(q=>q.n==='复兴东路'&&q.p.slice(1).some((b,i)=>dist([x,z],projection([x,z],q.p[i],b))<20)))continue
+     if(contains([x,z],schoolSite))continue
      if(east.campuses.some(c=>contains([x,z],c.p)))continue
      if(x<33&&x> -451&&z>102&&z<550||inEstate(x,z)||x < -455||x< -39&&x> -372&&z> -198&&z<165||x>602||z< -276||z>548||z>105&&z<455&&x> -95&&x<563||x>145&&x<520&&z> -190&&z<55||x>266&&x<380&&z> -238&&z< -190||x>309&&x<440&&z>50&&z<111||x>-92&&x<150&&z>-208&&z<90)continue
      const f=frame(x,z,r),corners=[[-4,-3.7],[4,-3.7],[4,3.7],[-4,3.7],[-4,-3.7]].map(([u,v])=>{const [a,,b]=f(u,0,v);return [a,b]})
@@ -499,8 +579,17 @@ export function makeAtlas(scene:T.Scene){
      }
    }
  })
+ for(const [x,z,r,w,d,h] of wm.rows){
+   const f=frame(x,z,r)
+   const p=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>{
+     const [xx,,zz]=f(u*w/2,0,v*d/2)
+     return [xx,zz]
+   })
+   building(p,'',true,0,h)
+ }
  const trees:T.Matrix4[]=[],leaves:string[]=[]
  function tree(x,z,size){
+   if(contains([x,z],schoolSite)||Math.hypot(x-145,z+191)<5)return
    if(z>260&&x<50&&(Math.hypot(x+149,z-470)<32||lines.some(l=>l.w>=10&&dist([x,z],projection([x,z],l.a,l.b))<l.w*.52)))return
    if(z>395&&[ways[444342367],ways[444342365],ways[39697507]].some(w=>dist([x,z],w.p[w.n==='光启路'?w.p.length-1:0])<13))return
    if(z>110&&spines.some(w=>w.p.some(q=>dist(q,[x,z])<6)))return
@@ -526,7 +615,7 @@ export function makeAtlas(scene:T.Scene){
    const r=Math.atan2(a[1]-b[1],b[0]-a[0])
    for(let k=4;k<dist(a,b)-1;k+=9+rand()*6)for(const s of [-1,1]){
      const [x,,z]=frame(a[0],a[1],r)(k,0,s*(w/2+.7))
-     if(x> -462&&x<600&&z> -285&&z<544&&rand()<.82)tree(x,z,1.8+rand()*1.22)
+     if(x> -740&&x<600&&z> -285&&z<1320&&rand()<.82)tree(x,z,1.8+rand()*1.22)
    }
  }
  for(let i=0;i<92;i++){
@@ -549,9 +638,13 @@ export function makeAtlas(scene:T.Scene){
    const x=-350+rand()*385,z=290+rand()*190
    if(inEstate(x,z)&&Math.hypot(x+270,z-361)>15&&Math.hypot(x+205,z-375)>12)tree(x,z,1.65+rand()*1.56)
  }
+ for(let i=0;i<160;i++){
+   const x=-425+rand()*156,z=784+rand()*170
+   if(contains([x,z],wenmiao))tree(x,z,1.9+rand()*1.3)
+ }
  const texture=new T.CanvasTexture(paper);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8
- const plane=new T.Mesh(new T.PlaneGeometry(1152,1024),new T.MeshLambertMaterial({map:texture}))
- plane.position.set(64,0,147);plane.rotation.x=-Math.PI/2;plane.receiveShadow=true;scene.add(plane)
+ const plane=new T.Mesh(new T.PlaneGeometry(1440,1780),new T.MeshLambertMaterial({map:texture}))
+ plane.position.set(-80,0,525);plane.rotation.x=-Math.PI/2;plane.receiveShadow=true;scene.add(plane)
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
  const mass=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
@@ -578,12 +671,12 @@ export function makeAtlas(scene:T.Scene){
  const plan=new T.Scene(),sheet=document.createElement('canvas')
  sheet.width=sheet.height=4096
  const ctx=sheet.getContext('2d')!
- ctx.drawImage(paper,0,0);ctx.scale(4096/1152,4);ctx.translate(512,365)
+ ctx.drawImage(paper,0,0);ctx.scale(4096/1440,4096/1780);ctx.translate(800,365)
  function ink(p:Point[],fill:string){
    ctx.beginPath();p.forEach(([x,z])=>ctx.lineTo(x,z));ctx.closePath()
    ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=.36;ctx.strokeStyle='#897c66';ctx.stroke()
  }
- lots.forEach(b=>ink(b.p,estates.some(e=>e.name===b.name)?'#a9583b':b.name==='沉香阁'?'#a65239':b.name==='里弄民居'?'#b38669':b.name==='里弄民居 · 补配示意'?'#e1d5bc':contains([b.x,b.z],garden)||contains([b.x,b.z],temple)?'#c08968':'#cebfa7'))
+ lots.forEach(b=>ink(b.p,estates.some(e=>e.name===b.name)?'#a9583b':b.name==='福佑路第一小学'?'#a96a4d':b.name==='沉香阁'?'#a65239':b.name==='里弄民居'?'#b38669':b.name==='里弄民居 · 补配示意'?'#e1d5bc':contains([b.x,b.z],garden)||contains([b.x,b.z],temple)||contains([b.x,b.z],wenmiao)?'#c08968':'#cebfa7'))
  for(const id of [228035340,553893879])ink(ways[id].p,'#ad5035')
  ctx.beginPath();bridge.p.forEach(([x,z])=>ctx.lineTo(x,z))
  ctx.strokeStyle='#994628';ctx.lineWidth=2;ctx.stroke()
@@ -593,7 +686,7 @@ export function makeAtlas(scene:T.Scene){
  }
  const inkTexture=new T.CanvasTexture(sheet);inkTexture.colorSpace=T.SRGBColorSpace;inkTexture.anisotropy=8
  const print=new T.Mesh(plane.geometry,new T.MeshBasicMaterial({map:inkTexture}))
- print.position.set(64,0,147);print.rotation.x=-Math.PI/2;plan.add(print)
+ print.position.set(-80,0,525);print.rotation.x=-Math.PI/2;plan.add(print)
  return {lots,ready,plan}
 }
 

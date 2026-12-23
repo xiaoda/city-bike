@@ -8,7 +8,7 @@ document.body.append(viewer)
 export function showArchive(index:number,drawer:HTMLElement,open:(s:string)=>void){
  const [name,x,z,type,description,url]=places[index]
  const {where,items,images,context}=archives[name]
- const pos=((31.228-z/110870).toFixed(5)+'° N　'+(121.487+x/95270).toFixed(5)+'° E')
+ const pos=name==="南市区少年宫"?"约略位置":((31.228-z/110870).toFixed(5)+'° N　'+(121.487+x/95270).toFixed(5)+'° E')
  const latest=items[items.length-1]
  function photo(id:number,cover=false){
    const p=photos[id]
@@ -26,7 +26,7 @@ export function showArchive(index:number,drawer:HTMLElement,open:(s:string)=>voi
  <button id="star" aria-label="收藏地点"></button>
  <div class="where">${where}</div>
  <div class="tabs" role="tablist" aria-label="地点档案">
- ${['地点概览','历史沿革','老照片'].map((t,i)=>`<button role="tab" id="tab${i}" aria-controls="records">${t}</button>`).join('')}
+ ${['地点概览','历史沿革','老照片'].slice(0,images.length?3:2).map((t,i)=>`<button role="tab" id="tab${i}" aria-controls="records">${t}</button>`).join('')}
  </div></div>
  <div id="records" role="tabpanel"></div>`)
  drawer.classList.add('archive')
@@ -37,7 +37,7 @@ export function showArchive(index:number,drawer:HTMLElement,open:(s:string)=>voi
    tabs.forEach((b,i)=>{b.setAttribute('aria-selected',String(i===n));b.tabIndex=i===n?0:-1})
    records.setAttribute('aria-labelledby',tabs[n].id)
    if(n===0)records.innerHTML=`
-   ${photo(images[0],true)}${contextNote}
+   ${images.length?photo(images[0],true):''}${contextNote}
    <p>${description}</p>
    <button class="record-jump"><span>${items[0][0]} — ${latest[0]}</span>查看 ${items.length} 条沿革 ›</button>
    <div class="coords">地图标注点　${pos}</div>
@@ -53,7 +53,7 @@ export function showArchive(index:number,drawer:HTMLElement,open:(s:string)=>voi
    b.onkeydown=e=>{
      if(!['ArrowRight','ArrowLeft'].includes(e.key))return
      e.preventDefault()
-     const next=(i+(e.key==='ArrowRight'?1:2))%3
+     const next=(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length
      tab(next);tabs[next].focus()
    }
  })

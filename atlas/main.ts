@@ -1,3 +1,5 @@
+import wm from './wenmiao.json'
+import wmUrl from './wenmiao.json?url'
 import {estates} from './skyline'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -29,8 +31,8 @@ render.setClearColor(0xeae1ce)
 render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap;render.shadowMap.autoUpdate=false
 const canvas=render.domElement;$('stage').append(canvas)
 const sun=new T.DirectionalLight(0xfff1d6,2.16)
-sun.target.position.set(84,0,130);scene.add(sun.target);sun.position.set(-342,650,-205);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096)
-Object.assign(sun.shadow.camera,{left:-740,right:740,top:740,bottom:-740,near:.5,far:1650})
+sun.target.position.set(-55,0,500);scene.add(sun.target);sun.position.set(-790,1120,-78);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096)
+Object.assign(sun.shadow.camera,{left:-1160,right:1160,top:1160,bottom:-1160,near:.5,far:2650})
 sun.shadow.normalBias=.095;sun.shadow.bias=-.00013
 scene.add(sun,new T.HemisphereLight(0xfffaf0,0xe6dbdc,1.83))
 const {lots,ready,plan}=makeAtlas(scene)
@@ -75,7 +77,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-style]').forEach((b,i)=>b.on
  fly(undefined,cam.zoom,undefined,i===1?.001:.82)
 })
 const drawer=$('drawer'),results=$('results'),query=$('query') as HTMLInputElement
-const favorites=new Set<number>(JSON.parse(localStorage.getItem('nanshi-stars')||'[]'))
+const favorites=new Set<number>(JSON.parse(localStorage.getItem('nanshi-stars')||'[]').filter((i:number)=>Number.isInteger(i)&&places[i]))
 function close(){
  drawer.hidden=results.hidden=$('looks').hidden=true;selected=-1;dirty=true
 }
@@ -84,18 +86,24 @@ function open(html:string){
  drawer.innerHTML='<button class="close" aria-label="关闭">'+icon('close')+'</button>'+html
  drawer.querySelector('button')!.onclick=()=>{close()}
 }
+const wmIds=['上海市第十中学','敬业中学','上海文庙','南市区少年宫'].map(name=>places.findIndex(p=>p[0]===name))
+const wmAliases=[['市十中学','永宁街25号'],['蓬莱路345号'],['文庙路215号'],['南市少年宫','文庙路273号']]
+const oldSchools=[
+ {id:places.findIndex(p=>p[0]==='福佑路第一小学'),hash:'fuyou-school',aliases:['福佑路一小','福佑一小','福佑路144号','永安路幼儿园']},
+]
+const isSchool=(i:number)=>oldSchools.some(s=>s.id===i)
 function focus(i:number){
  const [,x,z]=places[i]
  showArchive(i,drawer,open)
  selected=i
  const star=()=>{$('star').innerHTML=icon('bookmark')+(favorites.has(i)?'已收藏 · 点击取消':'收藏地点');$('star').classList.toggle('active',favorites.has(i));document.getElementById('star')!.setAttribute('aria-pressed',String(favorites.has(i)))}
  $('star').onclick=()=>{favorites.has(i)?favorites.delete(i):favorites.add(i);localStorage.setItem('nanshi-stars',JSON.stringify([...favorites]));star()};star()
- const zoom=i===0||i===5?1.24:i>=10?1.53:i===4?4.25:i===3?3.3:2.52
+ const zoom=wmIds.includes(i)?Math.min(cam.right*1.4/155,cam.top*1.4/140):isSchool(i)?(innerWidth<=630?3.1:3.25):i===0||i===5?1.24:i>=10?1.53:i===4?4.25:i===3?3.3:2.52
  const planar=controls.getPolarAngle()<.08
- const a=planar?0:i===4?-1.06:i===3?.48:i===1?.37:controls.getAzimuthalAngle(),shift=innerWidth>630?cam.right*390/innerWidth/zoom:0
- const target=new T.Vector3(x-shift*Math.cos(a),0,z+shift*Math.sin(a))
+ const a=planar?0:wmIds.includes(i)?.55:isSchool(i)?Math.PI-.13:i===4?-1.06:i===3?.48:i===1?.37:controls.getAzimuthalAngle(),shift=innerWidth>630?cam.right*390/innerWidth/zoom:0
+ const target=new T.Vector3(x-shift*Math.cos(a),0,z+shift*Math.sin(a)-(isSchool(i)?11:0))
  if(innerWidth<=630)target.add(new T.Vector3(Math.sin(a),0,Math.cos(a)).multiplyScalar(cam.top*.72/zoom))
- fly(target,zoom,a,!planar&&[1,3,4].includes(i)?1.13:controls.getPolarAngle())
+ fly(target,zoom,a,!planar&&isSchool(i)?.59:!planar&&[1,3,4].includes(i)?1.13:controls.getPolarAngle())
 }
 function list(el:HTMLElement,ids:number[]){
  ids.forEach(i=>{
@@ -111,9 +119,9 @@ $('saved').onclick=()=>{
 $('info').onclick=()=>open(`<small>南市漫游　/　01</small><h2>上海老城厢</h2>
 <p>拖动平移，滚轮缩放，按住右键旋转。点击地名查看档案，点建筑查看轮廓信息。按 / 搜索。</p>
 <p>地图依据现代开放地图绘制。档案中的年份仅说明该地点的历史，不会改变地图。老照片与周边参照影像分别标注。未收录的街坊用示意体块补齐。太阳都市花园一期和新地苑按底图楼栋轮廓建模，层数参考<a href="https://www.huxing.com/xiaoqu-2de737bf367a11ee90eb00f1f30222b6-taiyangdoushihuayuan%28nanqu%29.html" target="_blank" rel="noopener">太阳都市花园资料</a>与<a href="https://www.huxing.com/xiaoqu-e75b3022367911ee90eb00f1f30222b6-xindiyuan.html" target="_blank" rel="noopener">新地苑资料</a>，楼高分配、庭院和外观为示意。沉香阁殿堂位置、王医马弄走向为推定。街坊平面图中，浅色民居为补配示意，深褐色为依据底图轮廓拆分的屋面。</p>
-<p class="ref">© <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · ODbL · <a href="${mapUrl}" download="nanshi.json">下载底图</a> · <a href="${eastUrl}" download="east.json">东区</a> · <a href="${pathsUrl}" download="paths.json">步道</a></p>`)
+<p class="ref">© <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · ODbL · <a href="${mapUrl}" download="nanshi.json">下载底图</a> · <a href="${eastUrl}" download="east.json">东区</a> · <a href="${wmUrl}" download="wenmiao.json">文庙街区</a> · <a href="${pathsUrl}" download="paths.json">步道</a></p>`)
 // 路口直接引用底图节点，二维、三维和搜索共用同一定位。
-const streetMap={...ways,...east.extra}
+const streetMap={...ways,...east.extra,...wm.ways}
 const node=(id:number,i:number)=>streetMap[id].p.at(i)!
 const san=444342367,si=444342365,dan=40034444
 const routes=[
@@ -128,7 +136,9 @@ const routes=[
  {id:'hou',hash:'houjia',name:'侯家路',center:[-181,-27],zoom:.91,
   stops:[['沉香阁',[-136,-140]],['王医马弄',node(116884321,4)],['紫华路',node(1223689724,1)],['方浜中路',node(39697113,-1)]]},
  {id:'core',hash:'nanshi',name:'南市中心',center:[-153,396],zoom:.78,
-  stops:[['太阳都市花园',estates[0].center],['新地苑',estates[1].center],['河南南路口',[-150,469]]]}
+  stops:[['太阳都市花园',estates[0].center],['新地苑',estates[1].center],['河南南路口',[-150,469]]]},
+ {id:'wen',hash:'wenmiao',name:'文庙街区',center:[-342,975],zoom:.8,
+  stops:[['市十中学',[-260,1121]],['敬业中学',[-326,990]],['上海文庙',[-348,878]],['少年宫·约',[-449,969]]]}
 ] as const
 function resetRoute(){
  $('stops').hidden=true
@@ -142,12 +152,20 @@ function visit(i:number,route=0){
  $('stops').replaceChildren()
  r.stops.forEach(([name],j)=>{
    const b=document.createElement('button')
-   b.textContent=name;b.title=route===5?'南市中心 · '+name:route===4?'侯家路街区 · '+name:r.name+' × '+name;b.setAttribute('aria-pressed',String(j===i))
+   b.textContent=name;b.title=route===6?'文庙街区 · '+name:route===5?'南市中心 · '+name:route===4?'侯家路街区 · '+name:r.name+' × '+name;b.setAttribute('aria-pressed',String(j===i))
    b.onclick=()=>visit(j,route);$('stops').append(b)
  })
  $('stops').hidden=false
  const [x,z]=i<0?r.center:r.stops[i][1]
  const flat=controls.getPolarAngle()<.08
+ if(route===6){
+   if(i===3)note('文庙路 273 号 · 约略位置，院界待核实')
+   const width=[135,186,190,175][i]??315
+   const height=[106,155,198,150][i]??320
+   const zoom=Math.min(cam.right*1.65/width,cam.top*1.32/height)
+   fly(new T.Vector3(x,0,z),zoom,flat?0:i<0?-.18:.55,flat?.001:i<0?.62:i===0?.46:.75)
+   return
+ }
  if(route===5){
    const overview=i<0||i===2
    const width=overview?390:i===0?200:158
@@ -167,7 +185,8 @@ routes.forEach((r,j)=>{
  btn.onclick=()=>btn.getAttribute('aria-expanded')==='true'?resetRoute():visit(-1,j)
 })
 const westRoads=[39697113,116884321,1223689724,39697252]
-const nearby=[39697541,39697507,39697464,116894326,39697662,39697652,495101838,116982875,39751017,116866374]
+const wmRoads=[50322906,985862548,40040118,39751079,40040178,40109239,40138655,1273251150,50323225]
+const nearby=[...wmRoads,39697541,39697507,39697464,116894326,39697662,39697652,495101838,116982875,39751017,116866374]
 function goStreet(id:number){
  if(id===1085107737){visit(2,5);return}
  if(westRoads.includes(id)){
@@ -176,18 +195,23 @@ function goStreet(id:number){
  }
  close();resetRoute();query.value='';query.blur()
  const line=streetMap[id].p
+ if(wmRoads.includes(id)){
+   const [x,z]=id===985862548?[-252,1152]:line[Math.floor(line.length/2)]
+   fly(new T.Vector3(x,0,z),1.5);return
+ }
  const [x,z]=line.reduce((best,q)=>Math.abs(q[1]-320)<Math.abs(best[1]-320)?q:best,line[Math.floor(line.length/2)])
  fly(new T.Vector3(x,0,Math.min(z,480)),1.5)
 }
 function find(){
  close();results.hidden=false;results.innerHTML=''
  const q=query.value.trim()
- const ids=places.map((p,i)=>p[0].includes(q)||p[3].includes(q)||q==='弄堂'&&i===5?i:-1).filter(i=>i>=0)
+ const ids=places.map((p,i)=>p[0].includes(q)||p[3].includes(q)||wmAliases[wmIds.indexOf(i)]?.some(a=>a.includes(q))||oldSchools.some(s=>s.id===i&&s.aliases.some(alias=>alias.includes(q)))||q==='弄堂'&&i===5?i:-1).filter(i=>i>=0)
  if('丹凤路'.includes(q)||q==='福佑旧里'||q==='梧桐路'){
    const b=document.createElement('button');b.className='entry';b.innerHTML='丹凤路<small>福佑旧里 · 看街区</small>'
    b.onclick=()=>visit(q==='梧桐路'?1:-1);results.append(b)
  }
  if(q){
+   list(results,ids.filter(isSchool))
    for(const {name,center} of east.campuses){
      if(!name.includes(q))continue
      const b=document.createElement('button');b.className='entry';b.textContent=name
@@ -204,7 +228,7 @@ function find(){
    nearby.forEach(id=>entry(streetMap[id].n,()=>goStreet(id)))
  }
  if(!ids.length&&!results.children.length)results.innerHTML='<p>暂未收录这个地点</p>'
- list(results,ids.slice(0,9))
+ list(results,ids.filter(i=>!q||!isSchool(i)).slice(0,9))
 }
 query.oninput=query.onfocus=find
 query.onkeydown=e=>{if(e.key==='Enter'){results.querySelector('button')?.click();query.blur()}}
@@ -215,12 +239,12 @@ window.onkeydown=e=>{
 }
 const pins=places.map(([name],i)=>{
  const b=document.createElement('button')
- b.className='pin'+([0,1,3].includes(i)?' main':'');b.textContent=name;b.onclick=()=>{focus(i)}
+ b.className='pin'+(isSchool(i)||wmIds.slice(0,2).includes(i)?' oldSchool':[0,1,3,wmIds[2]].includes(i)?' main':'');b.textContent=i===wmIds[3]?name+'·约':name;b.onclick=()=>{focus(i)}
  $('labels').append(b);return b
 })
 const roadLabels=places.map(([name],i)=>{
  const d=document.createElement('span');d.className='road';d.textContent=name
- if(i>=10&&i!==11)$('labels').append(d);return d
+ if([10,12,13,14,15].includes(i))$('labels').append(d);return d
 })
 const project=(x,z,y=0)=>{
  const v=new T.Vector3(x,y,z).project(cam)
@@ -239,7 +263,7 @@ const eastNames=eastLabels.map(([name],i)=>{
 })
 const southNames=[1085107737,1085107738,...westRoads,san,si,1235501858,1067953250,...nearby].map(id=>{
  const el=document.createElement('button'),way=streetMap[id]
- const route=id===1085107738?3:id===39697113?4:id===san?1:id===si?2:way.n==='复兴东路'?3:0
+ const route=id===50322906?6:id===1085107738?3:id===39697113?4:id===san?1:id===si?2:way.n==='复兴东路'?3:0
  el.textContent=way.n+(id===116884321?'·推定':'');el.className=route?'pin danPin':'road localRoad'
  el.onclick=()=>route?visit(-1,route):goStreet(id)
  $('labels').append(el)
@@ -265,12 +289,12 @@ function labels(){
      used.push([u,v,135])
    }
  })
- const order=[selected,0,1,3,8,5,2,4,9,6,7,11].filter(i=>i>=0)
+ const order=[selected,...wmIds,...oldSchools.map(s=>s.id),0,1,3,8,5,2,4,9,6,7,11].filter(i=>i>=0)
  pins.forEach(b=>b.hidden=true)
  for(const i of new Set(order)){
    if(i!==selected&&[6,7,11].includes(i)&&cam.zoom<1.65)continue
    const b=pins[i],[,x,z]=places[i]
-   const [u,v]=project(x,z,i===1?14:i===2?3:i===3?13:10)
+   const [u,v]=project(x,z,isSchool(i)?(controls.getPolarAngle()<.08?0:16):i===1?14:i===2?3:i===3?13:10)
 
    const w=places[i][0].length*19+26
    if(u<w/2||u>innerWidth-w/2||v<88||v>innerHeight-42||used.some(([a,c,s])=>Math.abs(a-u)<(w+s)/2+7&&Math.abs(c-v)<36))continue
@@ -390,13 +414,22 @@ function draw(){
  }
  controls.update()
  if(!dirty)return
- const {x,z}=controls.target,dx=fixed(x,-413,547)-x,dz=fixed(z,-243,503)-z
+ const {x,z}=controls.target,dx=fixed(x,-675,547)-x,dz=fixed(z,-243,1270)-z
  controls.target.x+=dx;controls.target.z+=dz;cam.position.x+=dx;cam.position.z+=dz
  cam.updateMatrixWorld()
  render.render(controls.getPolarAngle()<.08?plan:scene,cam)
  labels();dirty=false
 }
 function openRoute(){
+ const wmStop=['shizhong','jingye','shwenmiao','shaoniangong'].indexOf(location.hash.slice(1))
+ if(wmStop>=0){visit(wmStop,6);return}
+ const school=oldSchools.find(s=>s.hash===location.hash.slice(1))
+ if(school){focus(school.id);return}
+ if(location.hash==='#schools'){
+   close();resetRoute()
+   fly(new T.Vector3(152,0,-179),innerWidth<640?2.3:3.05,Math.PI-.13,.57)
+   return
+ }
  const estateStop=['taiyang','xindi'].indexOf(location.hash.slice(1))
  if(estateStop>=0){visit(estateStop,5);return}
  const westStop=['chenxiang','wangyima','zihua'].indexOf(location.hash.slice(1))

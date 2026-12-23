@@ -5,6 +5,12 @@ const lake='https://www.shda.gov.cn/dawh/csjy/202509/t20250919_75917.html'
 const town='https://www.jfdaily.com/wx/detail.do?id=625555'
 const lane='https://m.thepaper.cn/newsDetail_forward_2646940'
 const rebuild='https://www.shhuangpu.gov.cn/uploadfile/865B344798AE48F8B467FBDEE8536A01_%E6%8E%AA%E6%96%BD_1.pdf'
+const fuyouSchool='https://www.shangnaxue.net/school/1161622239731015682.html'
+const district='https://www.sohu.com/a/302817862_809597'
+const ten='https://www.021school.cn/schools/16523'
+const jingye='https://www.shmeea.edu.cn/download/20250527/14.pdf'
+const wenmiao='https://www.meet-in-shanghai.net/cn/shanghai-cultural-relics-protection-unit/shanghai-confucian-temple-848620/'
+const palace='https://www.jfdaily.com/wx/detail.do?id=41848'
 export const places=[
  ['豫园',69,-144,'古典园林','从九曲桥北端向园门走去，池面让位于白墙与叠石。三穗堂、万花楼和点春堂分布在园内不同的院落之间。',garden],
  ['湖心亭',40,-73,'茶楼','两层木构茶楼立在荷花池中，九曲桥从亭边折向南北两岸。沿着折线移动视角，可以看到它与豫园南门的相对位置。',lake],
@@ -21,7 +27,12 @@ export const places=[
  ['安仁街',136,-54,'街道','豫园东侧的街道。街西是园墙与庙宇，东侧通向福佑地块的里弄。',lane],
  ['旧校场路',-59,-26,'街道','从福佑路往南，穿过豫园商城西侧，抵达方浜中路。',town],
  ['福佑路',-5,-203,'街道','豫园北缘的东西向街道，在安仁街与园东北角相遇。',garden],
- ['河南南路',-289,142,'街道','与方浜中路相交，是进入上海老街西口的地理参照。',town]
+ ['河南南路',-289,142,'街道','与方浜中路相交，是进入上海老街西口的地理参照。',town],
+ ['福佑路第一小学',152.38,-164.97,'小学旧址','从安仁街往东，福佑路南侧的 144 号曾是福佑路第一小学。校门朝北，从福佑路往里走，左手边是操场，前面是四层教学楼。',fuyouSchool],
+ ['上海市第十中学',-260,1121,'中学','永宁街上的市十中学。沿街的一排校舍顺着街巷斜向展开，绕到楼后，可以看到围合的内院。',ten],
+ ['敬业中学',-326,990,'中学','从文庙路往南，到蓬莱路之间是敬业中学的校园。隔着文庙路，可以望见文庙的屋脊。',jingye],
+ ['上海文庙',-348,878,'庙学','从文庙路的牌坊进院，沿着殿宇和庭院往里走。学校、书店与周末书市，是这一带几代人共同的记忆。',wenmiao],
+ ['南市区少年宫',-449,969,'少年宫 · 约址','文庙路西段的少年宫。地图只标门牌所在的大致路段，不指认具体楼宇。',palace],
 ] as const
 
 
@@ -57,6 +68,21 @@ export const photos=[
 ].map(([year,title,credit],i)=>({year,title,credit,src:'/archives/'+i+'.jpg',url:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(filenames[i])}))
 
 export const archives:Record<typeof places[number][0],{where:string,items:RecordItem[],images:number[],context?:string}>={
+ '上海市第十中学':{where:'永宁街 25 号',images:[],context:'校园和楼栋按现有底图绘制。门楼、球场、楼层和配色为示意，并非 2000 年实测。',items:[
+  ['1956','转为公办','学校更名为上海市第十女子中学。',ten],
+  ['1963','迁入永宁街','学校迁至永宁街 25 号。',ten]]},
+ '敬业中学':{where:'蓬莱路 345 号',images:[],context:'校园、楼栋和球场参考现有底图，立面为示意。',items:[
+  ['1748','敬业书院','学校的历史可以追溯到清代的敬业书院。','https://shhongse.fudan.edu.cn/info/1019/1456.htm'],
+  ['现址','蓬莱路校址','学校地址为蓬莱路 345 号。',jingye]]},
+ '上海文庙':{where:'文庙路 215 号',images:[],context:'按现有院界和建筑轮廓绘制，屋顶、牌坊及树木为示意。',items:[
+  ['1855','迁建','上海文庙迁建至现址。',wenmiao],
+  ['20 世纪末','书市','周末的书市吸引了许多淘书人。','https://k.sina.com.cn/article_6145283913_v16e49974902001qhpz.html']]},
+ '南市区少年宫':{where:'文庙路 273 号 · 约址',images:[],context:'尚未核实当年的院界及出入口。',items:[
+  ['早期','中华路','少年宫早期在中华路 629 号。',palace],
+  ['迁址','文庙路','后来迁到文庙路 273 号。',palace]]},
+ '福佑路第一小学':{where:'福佑路 144 号 · 安仁街以东',images:[],context:'依据校友记忆绘制。教学楼沿用后来的幼儿园楼址，外墙颜色、校门位置及操场尺寸为示意。',items:[
+  ['原址','福佑路第一小学','福佑路旧改地块的街巷资料将 144 号记作福佑路第一小学。',district],
+  ['2008','幼儿园迁入','这一年 8 月，永安路幼儿园迁入福佑路第一小学旧址。',fuyouSchool]]},
  '豫园':{where:'福佑路以南 · 安仁街以西',items:[
   ['1559','潘家造园','潘允端在自家住宅西侧开池、叠石，为父亲营造一座私家园林。',park],
   ['1760','商绅重修','当地商绅合资买下园子，陆续修建楼台、添置山石。',park],uprising,repair],images:[2,0,6],context:'图中亭桥位于今天的园门外。约 1921 年的照片仅为疑似豫园影像。'},
